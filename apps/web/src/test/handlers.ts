@@ -85,7 +85,9 @@ export function seedCartItem(productId: number, quantity: number) {
   db.cartItems.push({ cartItemId: db.nextCartItemId++, productId, quantity });
 }
 
-const ok = (data: unknown, status = 200) => HttpResponse.json({ data }, { status });
+// Legacy wire shape: status carries the code; body is { message, data }.
+const ok = (data: unknown, status = 200) =>
+  HttpResponse.json({ message: 'OK', data }, { status });
 const err = (status: number, code: string, message: string) =>
   HttpResponse.json({ error: { code, message } }, { status });
 

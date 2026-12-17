@@ -145,8 +145,8 @@ Visitors browse and manage a server-side cart tied to their browser session, wit
 
 ### Shared contract
 
-- `@shop/shared` depends on `@shop/db`'s schema-only export (no database client in the browser) and defines hand-written request and response Zod schemas for every API endpoint, inferred TypeScript types, and endpoint path constants.
-- Success responses use `{ data: ... }`; failures use `{ error: { code, message, details? } }`. Validation failures return HTTP 400 with flattened Zod issues in `details`.
+- `@shop/shared` follows the legacy-express service-layer pattern: a typed `Routes` registry built with `createRoute()` (method, path, requestBody, params, queries, responseData) plus inferred types. DTOs and request bodies are derived from the prisma-zod-generator pure model schemas (`@shop/db/schemas`) via `.pick()`/`.omit()`/`.extend()` — never hand-written field-by-field; shared depends on `@shop/db` for schemas only (no database client in the browser) and does not re-export the generated module wholesale.
+- Success responses use the legacy wire shape `{ message, data }` with the HTTP status carrying the code (validated server-side through each route's response schema); failures use `{ error: { code, message, details? } }`. Validation failures return HTTP 400 with flattened Zod issues in `details`. The API validates requests inside a `createHandler(route, handler)` seam, and the web client calls endpoints through a registry-based `apiFetch(route, { body, params, query })`.
 - Error codes are a closed set shared by both sides: `VALIDATION_ERROR`, `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `NOT_FOUND`, `CONFLICT`, `OUT_OF_STOCK`, `INTERNAL_ERROR`.
 - Paginated responses carry `meta` with `page`, `pageSize`, `total`, and `totalPages`.
 - Request schemas enforce the domain rules (positive integer price, quantity within stock where applicable, 1–6 non-empty image URLs for product create/update, etc.). Money is represented as integer cents in all API payloads and converted to/from dollars only at the admin form boundary.

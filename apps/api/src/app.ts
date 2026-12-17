@@ -75,13 +75,11 @@ export function createApp(deps: AppDeps): Express {
     res.json({ data: { status: 'ok' } });
   });
 
-  app.use('/api/categories', categoriesRouter(deps.prisma));
-  app.use('/api/products', productsRouter(deps.prisma));
-  app.use('/api/cart', cartRouter(deps.prisma, nodeEnv));
-  app.use(
-    '/api/admin',
-    adminRouter(deps.prisma, { jwtSecret: deps.jwtSecret, nodeEnv }),
-  );
+  // Route paths in the shared registry carry the full `/api/...` prefix.
+  app.use(categoriesRouter(deps.prisma));
+  app.use(productsRouter(deps.prisma));
+  app.use(cartRouter(deps.prisma, nodeEnv));
+  app.use(adminRouter(deps.prisma, { jwtSecret: deps.jwtSecret, nodeEnv }));
 
   app.use((_req, res) => {
     res.status(404).json({

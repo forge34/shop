@@ -1,11 +1,7 @@
 import { Router } from 'express';
-import {
-  ProductIdParamsSchema,
-  ProductQuerySchema,
-  SuggestionsQuerySchema,
-  type ProductQuery,
-} from '@shop/shared';
+import { Routes, type ProductQuery } from '@shop/shared';
 import type { Prisma, PrismaClient } from '@shop/db/client';
+import { createHandler } from '../lib/create-handler.js';
 import { notFound } from '../lib/errors.js';
 import {
   paginateMeta,
@@ -14,7 +10,6 @@ import {
   toProductSummary,
   type ProductWithRelations,
 } from '../lib/serialize.js';
-import { paramsOf, queryOf, validateParams, validateQuery } from '../lib/validate.js';
 
 const sortOrder: Record<
   ProductQuery['sort'],
@@ -45,82 +40,75 @@ export function productsRouter(prisma: PrismaClient): Router {
   const router = Router();
 
   router.get(
-    '/suggestions',
-    validateQuery(SuggestionsQuerySchema),
-    async (req, res) => {
-      const { q } = queryOf<{ q: string }>(req);
-      if (!q.trim()) {
-        res.json({ data: [] });
-        return;
-      }
+    Routes.productSuggestions.path,
+    createHandler(Routes.productSuggestions, async (req) => {
+      const q = req.query.q;
+      if (!q.trim()) return { data: [] };
       const products = await prisma.product.findMany({
         where: { name: { contains: q, mode: 'insensitive' } },
         orderBy: { name: 'asc' },
         take: 8,
         include: { images: { where: { isPrimary: true }, take: 1 } },
       });
-      res.json({
+      return {
         data: products.map((p) => ({
           productId: p.productId,
           name: p.name,
           primaryImageUrl: p.images[0]?.imageUrl ?? null,
         })),
-      });
-    },
+      };
+    }),
   );
 
-  router.get('/', validateQuery(ProductQuerySchema), async (req, res) => {
-    const q = queryOf<ProductQuery>(req);
-    const where = buildProductWhere(q);
-    const [total, products] = await prisma.$transaction([
-      prisma.product.count({ where }),
-      prisma.product.findMany({
-        where,
-        orderBy: sortOrder[q.sort],
-        skip: (q.page - 1) * q.pageSize,
-        take: q.pageSize,
-        include: productInclude,
-      }),
-    ]);
-    res.json({
-      data: {
-        items: (products as unknown as ProductWithRelations[]).map(
-          toProductSummary,
-        ),
-        meta: paginateMeta(q.page, q.pageSize, total),
-      },
-    });
-  });
+  router.get(
+    Routes.listProducts.path,
+    createHandler(Routes.listProducts, async (req) => {
+      const q = req.query;
+      const where = buildProductWhere(q);
+      const [total, products] = await prisma.$transaction([
+        prisma.product.count({ where }),
+        prisma.product.findMany({
+          where,
+          orderBy: sortOrder[q.sort],
+          skip: (q.page - 1) * q.pageSize,
+          take: q.pageSize,
+          include: productInclude,
+        }),
+      ]);
+      return {
+        data: {
+          items: (products as unknown as ProductWithRelations[]).map(
+            toProductSummary,
+          ),
+          meta: paginateMeta(q.page, q.pageSize, total),
+        },
+      };
+    }),
+  );
 
   router.get(
-    '/:productId',
-    validateParams(ProductIdParamsSchema),
-    async (req, res, next) => {
-      try {
-        const { productId } = paramsOf<{ productId: number }>(req);
-        const product = await prisma.product.findUnique({
-          where: { productId },
-          include: productInclude,
-        });
-        if (!product) throw notFound('Product');
-        const related = await prisma.product.findMany({
-          where: { categoryId: product.categoryId, productId: { not: productId } },
-          orderBy: { createdAt: 'desc' },
-          take: 4,
-          include: productInclude,
-        });
-        res.json({
-          data: toProductDetail(
-            product as unknown as ProductWithRelations,
-            related as unknown as ProductWithRelations[],
-          ),
-        });
-      } catch (error) {
-        next(error);
-      }
-    },
+    Routes.getProduct.path,
+    createHandler(Routes.getProduct, async (req) => {
+      const { productId } = req.params;
+      const product = await prisma.product.findUnique({
+        where: { productId },
+        include: productInclude,
+      });
+      if (!product) throw notFound('Product');
+      const related = await prisma.product.findMany({
+        where: { categoryId: product.categoryId, productId: { not: productId } },
+        orderBy: { createdAt: 'desc' },
+        take: 4,
+        include: productInclude,
+      });
+      return {
+        data: toProductDetail(
+          product as unknown as ProductWithRelations,
+          related as unknown as ProductWithRelations[],
+        ),
+      };
+    }),
   );
 
   return router;
 }
-

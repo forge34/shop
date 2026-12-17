@@ -2,6 +2,15 @@ import type { CookieOptions, NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { ApiError } from './errors.js';
 
+/* eslint-disable @typescript-eslint/no-namespace -- Express Request augmentation */
+declare global {
+  namespace Express {
+    interface Request {
+      admin?: { adminId: number; username: string };
+    }
+  }
+}
+
 export const ADMIN_COOKIE = 'admin_token';
 export const CART_COOKIE = 'session_id';
 

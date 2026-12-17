@@ -13,7 +13,7 @@ React 19 + Vite storefront and admin UI. TanStack Router **file routes** in `src
 
 ## Rules
 
-- API calls go through `apiFetch` (`src/lib/api.ts`): `VITE_API_URL` base, `credentials: 'include'`, responses parsed through `@shop/shared` Zod schemas.
+- API calls go through the registry-based `apiFetch(route, { body, params, query })` (`src/lib/fetch-wrapper.ts`, legacy-express style): `VITE_API_URL` base, `credentials: 'include'`, request body parsed through `route.requestBody`, responses validated through `route.responseSchema`/`responseData`; failures throw the typed `ApiError` (`src/lib/error.ts`).
 - Reads live in `src/lib/queries.ts` (`queryOptions`), writes in `src/lib/mutations.ts` (invalidate cart/admin/products keys; toasts via sonner).
 - Forms use TanStack Form with shared Zod schemas (`src/components/product-form.tsx`, login). Admin product price input is dollars; convert with `dollarsToCents`.
 - Theme tokens are CSS variables in `src/index.css` (emerald accent). All images need `alt` text; controls must be keyboard reachable with visible focus.

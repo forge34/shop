@@ -8,7 +8,7 @@ The SRS defines six relational entities with constraints (price > 0, quantity wi
 
 ## Decision
 
-Use Prisma 7.10.1 in `@shop/db`: ESM `prisma-client` generator, `@prisma/adapter-pg`, datasource URL supplied by `prisma.config.ts` from the root `.env`, and a client factory (no singleton). Enable `prisma-zod-generator` (2.9) with `pure`/`input`/`result` variants in a single file; generated code is gitignored and re-exported as `@shop/db/schemas`. Hand-written API DTOs live in `@shop/shared` on top of the generated model schemas.
+Use Prisma 7.10.1 in `@shop/db`: ESM `prisma-client` generator, `@prisma/adapter-pg`, datasource URL supplied by `prisma.config.ts` from the root `.env`, and a client factory (no singleton). Enable `prisma-zod-generator` (2.9) with `pure`/`input`/`result` variants in a single file; generated code is gitignored and exported as `@shop/db/schemas`. `@shop/shared` imports the pure model schemas from there and derives its DTOs and request bodies with `.pick()`/`.omit()`/`.extend()` (see ADR 0005).
 
 ## Consequences
 

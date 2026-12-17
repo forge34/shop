@@ -35,6 +35,9 @@ describe('public catalog', () => {
     const res = await request(ctx.app)
       .get('/api/products?page=1&pageSize=2&sort=price_asc')
       .expect(200);
+    // Legacy wire: HTTP status carries the code; body is { message, data }.
+    expect(res.body).toMatchObject({ message: 'OK' });
+    expect(res.body.code).toBeUndefined();
     const body = paginatedData(ProductSummarySchema).parse(res.body.data);
     expect(body.meta).toMatchObject({ page: 1, pageSize: 2, total: 4, totalPages: 2 });
     expect(body.items.map((p) => p.price)).toEqual([999, 2799]);

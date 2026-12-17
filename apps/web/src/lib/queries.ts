@@ -1,18 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
-import {
-  API_ROUTES,
-  AdminPublicSchema,
-  CartDTOSchema,
-  CategoryDTOSchema,
-  PaginationMetaSchema,
-  ProductDetailSchema,
-  ProductSummarySchema,
-  SuggestionSchema,
-  paginatedData,
-} from '@shop/shared';
-// PaginationMetaSchema retained for callers that need meta typing.
-export { PaginationMetaSchema };
-import { apiFetch } from './api.js';
+import { Routes } from '@shop/shared';
+import { apiFetch } from './fetch-wrapper.js';
 
 export interface ProductListParams {
   q?: string;
@@ -20,29 +8,13 @@ export interface ProductListParams {
   minPrice?: number;
   maxPrice?: number;
   featured?: boolean;
-  sort?: string;
+  sort?: 'newest' | 'price_asc' | 'price_desc' | 'name_asc' | 'name_desc';
   page?: number;
   pageSize?: number;
 }
 
-function productParams(params: ProductListParams): string {
-  const search = new URLSearchParams();
-  if (params.q) search.set('q', params.q);
-  if (params.categoryId !== undefined) search.set('categoryId', String(params.categoryId));
-  if (params.minPrice !== undefined) search.set('minPrice', String(params.minPrice));
-  if (params.maxPrice !== undefined) search.set('maxPrice', String(params.maxPrice));
-  if (params.featured !== undefined) search.set('featured', String(params.featured));
-  if (params.sort) search.set('sort', params.sort);
-  if (params.page !== undefined) search.set('page', String(params.page));
-  if (params.pageSize !== undefined) search.set('pageSize', String(params.pageSize));
-  const qs = search.toString();
-  return qs ? `?${qs}` : '';
-}
-
-const productsPageSchema = paginatedData(ProductSummarySchema);
-
-export const getCategories = () =>
-  apiFetch(API_ROUTES.categories, CategoryDTOSchema.array());
+export const getCategories = async () =>
+  (await apiFetch(Routes.listCategories, { params: {} })).data;
 
 export const categoriesQuery = () =>
   queryOptions({
@@ -53,29 +25,52 @@ export const categoriesQuery = () =>
 export const productsQuery = (params: ProductListParams) =>
   queryOptions({
     queryKey: ['products', params],
-    queryFn: () =>
-      apiFetch(`${API_ROUTES.products}${productParams(params)}`, productsPageSchema),
+    queryFn: async () =>
+      (
+        await apiFetch(Routes.listProducts, {
+          params: {},
+          query: {
+            q: params.q || undefined,
+            categoryId: params.categoryId,
+            minPrice: params.minPrice,
+            maxPrice: params.maxPrice,
+            featured:
+              params.featured === undefined
+                ? undefined
+                : params.featured
+                  ? ('true' as const)
+                  : ('false' as const),
+            sort: params.sort,
+            page: params.page,
+            pageSize: params.pageSize,
+          },
+        })
+      ).data,
   });
 
 export const productQuery = (productId: number) =>
   queryOptions({
     queryKey: ['product', productId],
-    queryFn: () => apiFetch(API_ROUTES.productById(productId), ProductDetailSchema),
+    queryFn: async () =>
+      (await apiFetch(Routes.getProduct, { params: { productId } })).data,
   });
 
 export const suggestionsQuery = (q: string) =>
   queryOptions({
     queryKey: ['suggestions', q],
-    queryFn: () =>
-      apiFetch(
-        `${API_ROUTES.productSuggestions}?q=${encodeURIComponent(q)}`,
-        SuggestionSchema.array(),
-      ),
+    queryFn: async () =>
+      (
+        await apiFetch(Routes.productSuggestions, {
+          params: {},
+          query: { q },
+        })
+      ).data,
     enabled: q.trim().length > 0,
     staleTime: 10_000,
   });
 
-export const getCart = () => apiFetch(API_ROUTES.cart, CartDTOSchema);
+export const getCart = async () =>
+  (await apiFetch(Routes.getCart, { params: {} })).data;
 
 export const cartQuery = () =>
   queryOptions({
@@ -83,7 +78,8 @@ export const cartQuery = () =>
     queryFn: getCart,
   });
 
-export const getMe = () => apiFetch(API_ROUTES.adminMe, AdminPublicSchema);
+export const getMe = async () =>
+  (await apiFetch(Routes.adminMe, { params: {} })).data;
 
 export const adminMeQuery = () =>
   queryOptions({
@@ -95,11 +91,13 @@ export const adminMeQuery = () =>
 export const adminProductsQuery = (page = 1, pageSize = 20) =>
   queryOptions({
     queryKey: ['admin-products', page, pageSize],
-    queryFn: () =>
-      apiFetch(
-        `${API_ROUTES.adminProducts}?page=${page}&pageSize=${pageSize}`,
-        productsPageSchema,
-      ),
+    queryFn: async () =>
+      (
+        await apiFetch(Routes.adminListProducts, {
+          params: {},
+          query: { page, pageSize },
+        })
+      ).data,
   });
 
 export const adminCategoriesQuery = () =>
@@ -107,4 +105,3 @@ export const adminCategoriesQuery = () =>
     queryKey: ['admin-categories'],
     queryFn: getCategories,
   });
-

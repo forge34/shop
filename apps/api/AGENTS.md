@@ -12,9 +12,9 @@ Express 5 API (ESM, `nodenext` — relative imports end in `.js`). Port 4000. Ap
 
 ## Structure
 
-- `src/routes/` — `products` (list/suggestions/detail), `categories`, `cart`, `admin` (login/logout/me + product/category CRUD)
-- `src/lib/` — `errors` (`ApiError`), `validate` (Zod body/query/params middleware), `auth` (JWT cookie + session cookie helpers), `cart`, `serialize`
-- Validation happens with `@shop/shared` schemas on every endpoint; invalid input → 400 `VALIDATION_ERROR` with flattened issues in `details`.
+- `src/routes/` — `products` (list/suggestions/detail), `categories`, `cart`, `admin` (login/logout/me + product/category CRUD); each handler is wrapped in `createHandler(Routes.x, handler)` from `src/lib/create-handler.ts` (legacy-express service-layer seam)
+- `src/lib/` — `errors` (`ApiError`), `create-handler` (parses via route schemas, typed handler, validates response, replies `{code,message,data}`), `auth` (JWT cookie + session cookie helpers), `cart`, `serialize`
+- Validation happens with `@shop/shared` route schemas inside `createHandler` on every endpoint; invalid input → 400 `VALIDATION_ERROR` with flattened issues in `details`. Guards (e.g. `requireAdmin`) run before the handler.
 
 ## Rules
 
