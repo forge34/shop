@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-namespace -- Express Request augmentation */
 import type { NextFunction, Request, Response } from 'express';
 import type { ZodTypeAny, z } from 'zod';
 import { ApiError } from './errors.js';
