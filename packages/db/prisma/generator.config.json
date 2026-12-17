@@ -1,0 +1,15 @@
+{
+  "$schema": "../node_modules/prisma-zod-generator/lib/config/schema.json",
+  "useMultipleFiles": false,
+  "strictMode": {
+    "enabled": false
+  },
+  "dateTimeStrategy": "coerce",
+  "mode": "full",
+  "pureModels": true,
+  "variants": {
+    "pure": { "enabled": true },
+    "input": { "enabled": true },
+    "result": { "enabled": true }
+  }
+}

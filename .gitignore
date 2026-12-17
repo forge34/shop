@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-ssr
+**/generated/
+*.local
+**/coverage/
+.env
+screenshots/
+.vitest/
+routeTree.gen.ts
+.DS_Store

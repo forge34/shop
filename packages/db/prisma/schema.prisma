@@ -1,0 +1,86 @@
+generator zod {
+  provider = "prisma-zod-generator"
+  output   = "../src/generated/"
+  config   = "./generator.config.json"
+}
+
+generator client {
+  provider          = "prisma-client"
+  output            = "../src/generated/prisma"
+  moduleFormat      = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  categoryId  Int       @id @default(autoincrement()) @map("category_id")
+  name        String    @unique @db.VarChar(100)
+  description String?   @db.Text
+  products    Product[]
+
+  @@map("category")
+}
+
+model Product {
+  productId     Int            @id @default(autoincrement()) @map("product_id")
+  name          String         @db.VarChar(150)
+  description   String?        @db.Text
+  /// Price in minor currency units (cents). Must be > 0.
+  price         Int
+  stockQuantity Int            @default(0) @map("stock_quantity")
+  isFeatured    Boolean        @default(false) @map("is_featured")
+  categoryId    Int            @map("category_id")
+  category      Category       @relation(fields: [categoryId], references: [categoryId], onDelete: Restrict)
+  images        ProductImage[]
+  cartItems     CartItem[]
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  @@index([categoryId])
+  @@index([createdAt])
+  @@map("product")
+}
+
+model ProductImage {
+  imageId    Int     @id @default(autoincrement()) @map("image_id")
+  productId  Int     @map("product_id")
+  product    Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  imageUrl   String  @map("image_url") @db.VarChar(500)
+  isPrimary  Boolean @default(false) @map("is_primary")
+
+  @@index([productId])
+  @@map("product_image")
+}
+
+model Admin {
+  adminId      Int    @id @default(autoincrement()) @map("admin_id")
+  username     String @unique @db.VarChar(50)
+  passwordHash String @map("password_hash") @db.VarChar(255)
+
+  @@map("admin")
+}
+
+model Cart {
+  cartId    Int        @id @default(autoincrement()) @map("cart_id")
+  sessionId String     @unique @map("session_id") @db.VarChar(64)
+  items     CartItem[]
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  @@map("cart")
+}
+
+model CartItem {
+  cartItemId Int     @id @default(autoincrement()) @map("cart_item_id")
+  cartId     Int     @map("cart_id")
+  cart       Cart    @relation(fields: [cartId], references: [cartId], onDelete: Cascade)
+  productId  Int     @map("product_id")
+  product    Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  quantity   Int
+
+  @@unique([cartId, productId])
+  @@index([cartId])
+  @@map("cart_item")
+}

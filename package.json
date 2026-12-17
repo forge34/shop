@@ -1,0 +1,26 @@
+{
+  "name": "shop",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.21.0",
+  "scripts": {
+    "dev": "pnpm --parallel run dev",
+    "build": "pnpm db:generate && pnpm shared:build && pnpm api:build && pnpm web:build",
+    "shared:build": "pnpm --filter @shop/shared build",
+    "db:build": "pnpm --filter @shop/db build",
+    "api:build": "pnpm --filter @shop/api build",
+    "web:build": "pnpm --filter @shop/web build",
+    "db:generate": "pnpm --filter @shop/db db:generate",
+    "db:migrate": "pnpm --filter @shop/db db:migrate",
+    "db:seed": "pnpm --filter @shop/db db:seed",
+    "db:reset": "pnpm --filter @shop/db db:reset",
+    "db:studio": "pnpm --filter @shop/db db:studio",
+    "test": "pnpm --filter @shop/api test && pnpm --filter @shop/web test",
+    "typecheck": "pnpm -r run typecheck",
+    "lint": "pnpm -r run lint"
+  },
+  "devDependencies": {
+    "dotenv": "^17.4.2",
+    "typescript": "^5.9.3"
+  }
+}
