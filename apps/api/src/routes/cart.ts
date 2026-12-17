@@ -32,11 +32,9 @@ export function cartRouter(prisma: PrismaClient, nodeEnv: string): Router {
       const product = await prisma.product.findUnique({ where: { productId } });
       if (!product) throw notFound('Product');
 
-      const { cart, sessionId, created } = await getOrCreateCart(
-        prisma,
-        req.cookies?.[CART_COOKIE] as string | undefined,
-      );
-      const existing = cart.items.find((i) => i.productId === productId);
+      const cookieSessionId = req.cookies?.[CART_COOKIE] as string | undefined;
+      const existingCart = await findCartBySession(prisma, cookieSessionId);
+      const existing = existingCart?.items.find((i) => i.productId === productId);
       const nextQuantity = (existing?.quantity ?? 0) + quantity;
       if (nextQuantity > product.stockQuantity) {
         throw outOfStock(
@@ -45,6 +43,9 @@ export function cartRouter(prisma: PrismaClient, nodeEnv: string): Router {
             : 'Not enough stock available',
         );
       }
+      const { cart, sessionId, created } = existingCart
+        ? { cart: existingCart, sessionId: cookieSessionId as string, created: false }
+        : await getOrCreateCart(prisma, cookieSessionId);
 
       await prisma.cartItem.upsert({
         where: { cartId_productId: { cartId: cart.cartId, productId } },

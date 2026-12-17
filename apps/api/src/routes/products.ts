@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import {
-  PaginationQuerySchema,
   ProductIdParamsSchema,
   ProductQuerySchema,
   SuggestionsQuerySchema,
@@ -125,4 +124,3 @@ export function productsRouter(prisma: PrismaClient): Router {
   return router;
 }
 
-export { PaginationQuerySchema };
